@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk — Profile</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 16px;
+            background-color: whitesmoke;
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #222;
+        }
+
+        main {
+            width: 100%;
+            max-width: 380px;
+            padding: 24px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        h1 { margin-bottom: 16px; color: #1f4e78; }
+
+        form { display: grid; gap: 8px; }
+
+        label { font-weight: bold; }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #aaa;
+            border-radius: 6px;
+            font: inherit;
+        }
+
+        label.ingat { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-weight: normal; }
+
+        button {
+            margin-top: 8px;
+            padding: 10px 12px;
+            border: 0;
+            border-radius: 6px;
+            background-color: #1f4e78;
+            color: white;
+            font: inherit;
+            cursor: pointer;
+        }
+        button:hover:not(:disabled), button:focus:not(:disabled) { background-color: #163955; }
+        button:disabled { cursor: not-allowed; opacity: 0.6; }
+
+        #pesan { min-height: 1.6em; color: #b42318; }
+        #pesan.info { color: #1f4e78; }
+
+        .petunjuk { margin-top: 12px; font-size: 0.875rem; color: #666; }
+
+        body.dark-mode { background-color: #181818; color: #eee; }
+        body.dark-mode main { background-color: #262626; border-color: #444; }
+        body.dark-mode h1 { color: #8ab4d6; }
+        body.dark-mode input[type="text"],
+        body.dark-mode input[type="password"] { background-color: #303030; border-color: #666; color: #eee; }
+        body.dark-mode #pesan { color: #ff8a80; }
+        body.dark-mode #pesan.info { color: #8ab4d6; }
+        body.dark-mode .petunjuk { color: #aaa; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Masuk</h1>
+
+        <form id="form-login" novalidate>
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" autocomplete="username" required>
+
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" required>
+
+            <label class="ingat">
+                <input type="checkbox" id="ingat" name="ingat"> Ingat saya di perangkat ini
+            </label>
+
+            <button type="submit">Masuk</button>
+            <p id="pesan" role="alert" aria-live="polite"></p>
+        </form>
+
+        <p class="petunjuk">Akun uji (API latihan): emilys / emilyspass</p>
+    </main>
+
+    <script src="auth.js"></script>
+    <script>
+        "use strict";
+
+        // Sudah login? Langsung ke halaman utama.
+        if (sudahLogin()) location.replace("index.html");
+
+        // Terapkan tema yang tersimpan (key "tema" sama dengan blog)
+        try {
+            if (localStorage.getItem("tema") === "dark") document.body.classList.add("dark-mode");
+        } catch { /* storage tidak tersedia: abaikan */ }
+
+        const form = document.querySelector("#form-login");
+        const pesan = document.querySelector("#pesan");
+
+        // Dialihkan dari halaman lain karena token ditolak / habis (fetchAman)
+        if (new URLSearchParams(location.search).get("sesi") === "habis") {
+            pesan.textContent = "Sesi berakhir, silakan masuk lagi.";
+        }
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const username = form.username.value.trim();
+            const password = form.password.value;
+
+            if (username === "" || password === "") {
+                pesan.className = "";
+                pesan.textContent = "Username dan password wajib diisi.";
+                return;
+            }
+
+            const tombol = form.querySelector('button[type="submit"]');
+            tombol.disabled = true;                 // cegah kirim ganda
+            pesan.className = "info";
+            pesan.textContent = "Memproses...";
+            try {
+                await login(username, password, form.ingat.checked);
+                location.href = "index.html";
+            } catch (error) {
+                pesan.className = "";
+                // Kegagalan jaringan (TypeError) dibedakan dari kredensial salah
+                pesan.textContent = error instanceof TypeError
+                    ? "Tidak dapat terhubung ke server. Periksa koneksi Anda."
+                    : error.message;
+                tombol.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
